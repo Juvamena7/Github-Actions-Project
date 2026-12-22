@@ -25,37 +25,36 @@ jobs:
   security-check:
     runs-on: ubuntu-latest
     needs: compile
-    
+
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Trivy Installation
-      run: |
-      sudo apt-get update
-      sudo apt-get install -y wget gnupg
+      - uses: actions/checkout@v4
 
-    # Remove old Trivy repository configuration
-      sudo rm -f /etc/apt/sources.list.d/trivy.list
+      - name: Trivy Installation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget gnupg
 
-    # Create keyring directory
-      sudo mkdir -p /usr/share/keyrings
+          # Remove old Trivy repository configuration
+          sudo rm -f /etc/apt/sources.list.d/trivy.list
 
-    # Download and register the latest Trivy GPG key
-      wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | \
-      gpg --dearmor | \
-      sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+          # Create keyring directory
+          sudo mkdir -p /usr/share/keyrings
 
-    # Add Trivy repository using generic distribution
-      echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | \
-      sudo tee /etc/apt/sources.list.d/trivy.list
+          # Download and register the latest Trivy GPG key
+          wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | \
+          gpg --dearmor | \
+          sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
 
-    # Update package list and install Trivy
-      sudo apt-get update
-      sudo apt-get install -y trivy
+          # Add Trivy repository using generic distribution
+          echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | \
+          sudo tee /etc/apt/sources.list.d/trivy.list
 
-    # Verify installation
-      trivy --version
+          # Update package list and install Trivy
+          sudo apt-get update
+          sudo apt-get install -y trivy
 
+          # Verify installation
+          trivy --version
 
 
 
