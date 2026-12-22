@@ -34,27 +34,29 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y wget gnupg
 
-          # Remove old Trivy repository configuration
           sudo rm -f /etc/apt/sources.list.d/trivy.list
-
-          # Create keyring directory
           sudo mkdir -p /usr/share/keyrings
 
-          # Download and register the latest Trivy GPG key
           wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | \
           gpg --dearmor | \
           sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
 
-          # Add Trivy repository using generic distribution
           echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | \
           sudo tee /etc/apt/sources.list.d/trivy.list
 
-          # Update package list and install Trivy
           sudo apt-get update
           sudo apt-get install -y trivy
 
-          # Verify installation
           trivy --version
+
+      - name: Gitleaks Installation
+        run: sudo apt install gitleaks -y
+
+      - name: Gitleaks Code Scan
+        run: gitleaks detect source .
+
+        
+        
 
 
 
