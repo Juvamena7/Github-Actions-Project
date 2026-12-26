@@ -24,7 +24,6 @@ jobs:
   security-check:
     runs-on: self-hosted
     needs: compile
-
     steps:
       - uses: actions/checkout@v4
 
@@ -32,7 +31,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y wget gnupg
-
           sudo rm -f /etc/apt/sources.list.d/trivy.list
           sudo mkdir -p /usr/share/keyrings
 
@@ -45,7 +43,6 @@ jobs:
 
           sudo apt-get update
           sudo apt-get install -y trivy
-
           trivy --version
 
       - name: Gitleaks Installation
@@ -54,10 +51,12 @@ jobs:
       - name: Gitleaks Code Scan
         run: gitleaks detect --source . --verbose
 
+      - name: Trivy Filesystem Scan
+        run: trivy fs --exit-code 1 --severity HIGH,CRITICAL .
+
   test:
     runs-on: self-hosted
     needs: security-check
-
     steps:
       - uses: actions/checkout@v4
 
@@ -74,7 +73,6 @@ jobs:
   build_project_and_sonar_scan:
     runs-on: self-hosted
     needs: test
-
     steps:
       - uses: actions/checkout@v4
         with:
@@ -114,7 +112,6 @@ jobs:
   build_docker_image_and_push:
     runs-on: self-hosted
     needs: build_project_and_sonar_scan
-
     steps:
       - uses: actions/checkout@v4
 
@@ -151,3 +148,41 @@ jobs:
           tags: |
             juveriaa/bankapp:latest
             juveriaa/bankapp:${{ github.sha }}
+
+  deploy_to_kubernetes:
+    runs-on: self-hosted
+    needs: build_docker_image_and_push
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install AWS CLI
+        run: |
+          curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+          unzip -q awscliv2.zip
+          sudo ./aws/install
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: latest
+
+      - name: Configure kubeconfig
+        run: |
+          aws eks update-kubeconfig \
+            --region ap-south-1 \
+            --name devopsshack-cluster
+
+      - name: Verify EKS connection
+        run: kubectl get nodes
+
+      - name: Deploy to EKS
+        run: kubectl apply -f ds.yml
+
